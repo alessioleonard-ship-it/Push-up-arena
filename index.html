@@ -59,13 +59,14 @@ button:disabled{opacity:.48;cursor:not-allowed}
 <main class="app">
 <header><div class="brand">PUSH <span>ARENA</span></div><div class="sub">Ton entraînement. Ta progression.</div></header>
 <section class="panel">
+<div class="tip" style="margin:0 0 12px"><h2>Choisir un exercice</h2><select id="exercise" style="width:100%;margin-top:8px;padding:13px;border-radius:12px;border:1px solid #30445a;background:#091321;color:#f5f7fb;font:700 14px inherit"><option value="pushup">Pompes</option><option value="squat">Squats</option><option value="plank">Gainage</option><option value="mountain">Mountain climbers</option></select></div>
 <div class="camera">
 <video id="video" playsinline muted></video><canvas id="canvas"></canvas>
 <div class="camera-empty" id="empty"><div class="cam-icon">◎</div><strong>Prêt à commencer ?</strong><span>Active la caméra pour afficher ton squelette.</span></div>
-<div class="overlay"><span class="pill"><i class="dot" id="dot"></i><span id="camState">Caméra inactive</span></span><span class="pill">VUE DE FACE</span></div>
+<div class="overlay"><span class="pill"><i class="dot" id="dot"></i><span id="camState">Caméra inactive</span></span><span class="pill" id="viewLabel">VUE DE FACE</span></div>
 </div>
 <div class="stats">
-<div class="stat"><strong id="count">0</strong><small>POMPES</small></div>
+<div class="stat"><strong id="count">0</strong><small id="countLabel">POMPES</small></div>
 <div class="stat"><strong class="phase" id="phase">—</strong><small>POSITION</small></div>
 <div class="stat"><strong id="timer">00:00</strong><small>TEMPS</small></div>
 </div>
@@ -85,8 +86,8 @@ button:disabled{opacity:.48;cursor:not-allowed}
 <div class="online-status" id="onlineStatus" aria-live="polite">Active d’abord la caméra pour compter tes pompes en match.</div>
 <div class="online-score"><span>Toi : <b id="myScore">0</b></span><span>Adversaire : <b id="opScore">—</b></span><span id="onlineClock">--:--</span></div>
 </div>
-<p class="status" id="status" aria-live="polite">Place ton téléphone de face, à hauteur du torse.</p>
-<div class="tip"><h2>Conseils de placement</h2><p>Pose le téléphone sur un support stable, cadre le haut du corps et garde les deux bras visibles. Fais tes mouvements à ton rythme et arrête si tu ressens une douleur.</p></div>
+<p class="status" id="status" aria-live="polite">Place ton téléphone de façon à voir ton corps en entier.</p>
+<div class="tip"><h2 id="tipTitle">Conseils de placement</h2><p id="tipText">Pose le téléphone sur un support stable et garde ton corps visible dans le cadre. Fais tes mouvements à ton rythme et arrête si tu ressens une douleur.</p></div>
 </section>
 <p class="footer">Détection automatique expérimentale. La vue de face estime l’angle des bras, mais ne mesure pas précisément la profondeur ni l’alignement complet du corps. Le flux vidéo est traité dans ton navigateur et n’est pas envoyé à un serveur par cette page.</p>
 </main>
@@ -98,6 +99,7 @@ const $=s=>document.querySelector(s);
 const video=$("#video"),canvas=$("#canvas"),ctx=canvas.getContext("2d");
 const countEl=$("#count"),phaseEl=$("#phase"),timerEl=$("#timer"),statusEl=$("#status"),camState=$("#camState"),dot=$("#dot"),startBtn=$("#start"),pauseBtn=$("#pause"),empty=$("#empty");
 let landmarker=null,stream=null,reps=0,down=false,running=false,paused=false,startAt=0,elapsedBefore=0,raf=0,lastVideo=-1,smoothedAngle=null,stableDown=0,stableUp=0;
+let exercise="pushup",leftMountain=false,rightMountain=false,plankSeconds=0,plankLastTick=0;
 let onlineMatch=null,onlineChannel=null,queueTimer=null,onlineUser=null,onlineStartedAt=0,onlineEndsAt=0,scoreSending=false;
 const onlineJoin=$("#onlineJoin"),onlineLeave=$("#onlineLeave"),onlineStatus=$("#onlineStatus"),myScore=$("#myScore"),opScore=$("#opScore"),onlineClock=$("#onlineClock");
 const googleLogin=$("#googleLogin");
@@ -179,6 +181,25 @@ googleLogin.addEventListener("click",async()=>{
 onlineJoin.addEventListener("click",joinOnline);
 onlineLeave.addEventListener("click",async()=>{try{if(onlineUser)await supabase.rpc("push_leave_queue")}catch{}clearOnline();onlineMessage("Recherche annulée.")});
 
+
+const exerciseSelect=$("#exercise");
+const exerciseInfo={
+ pushup:{label:"POMPES",view:"VUE DE FACE",title:"Placement pour les pompes",tip:"Cadre le haut du corps et garde les deux bras visibles. La détection utilise l’angle des coudes."},
+ squat:{label:"SQUATS",view:"CORPS ENTIER",title:"Placement pour les squats",tip:"Éloigne un peu le téléphone pour voir les hanches, les genoux et les chevilles. La caméra doit rester stable."},
+ plank:{label:"SECONDES",view:"CORPS ENTIER",title:"Placement pour le gainage",tip:"Place-toi de profil si possible et garde épaules, hanches et chevilles visibles. Le compteur mesure le temps où la position semble alignée."},
+ mountain:{label:"RÉPÉTITIONS",view:"CORPS ENTIER",title:"Placement pour les mountain climbers",tip:"Garde le bassin, les genoux et les chevilles dans le cadre. Chaque montée de genou détectée compte une répétition."}
+};
+function chooseExercise(value){
+ exercise=value;const info=exerciseInfo[value];
+ $("#countLabel").textContent=info.label;$("#viewLabel").textContent=info.view;
+ $("#tipTitle").textContent=info.title;$("#tipText").textContent=info.tip;
+ reps=0;down=false;stableDown=0;stableUp=0;smoothedAngle=null;
+ leftMountain=false;rightMountain=false;plankSeconds=0;plankLastTick=0;
+ countEl.textContent="0";phaseEl.textContent="—";
+ statusEl.textContent="Exercice sélectionné : "+info.label.toLowerCase()+".";
+}
+exerciseSelect.addEventListener("change",()=>chooseExercise(exerciseSelect.value));
+
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 function angle(a,b,c){const ab=[a.x-b.x,a.y-b.y],cb=[c.x-b.x,c.y-b.y],dot=ab[0]*cb[0]+ab[1]*cb[1],m=Math.hypot(...ab)*Math.hypot(...cb);if(!m)return 180;return Math.acos(clamp(dot/m,-1,1))*180/Math.PI}
 function formatTime(s){return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")}
@@ -187,25 +208,52 @@ function updateTimer(){timerEl.textContent=formatTime(Math.floor(elapsed()))}
 function stopCamera(){running=false;paused=false;if(raf)cancelAnimationFrame(raf);if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}video.srcObject=null;ctx.clearRect(0,0,canvas.width,canvas.height);empty.hidden=false;camState.textContent="Caméra inactive";dot.classList.remove("live");startBtn.disabled=false;startBtn.textContent="Activer la caméra";pauseBtn.disabled=true;pauseBtn.textContent="Pause"}
 function drawPose(points){const draw=new DrawingUtils(ctx);draw.drawConnectors(points,PoseLandmarker.POSE_CONNECTIONS,{color:"#65e6b2",lineWidth:4});draw.drawLandmarks(points,{color:"#fff",lineWidth:1,radius:4})}
 function processPose(points){
-const ids=[11,12,13,14,15,16];if(!ids.every(i=>(points[i].visibility??0)>.55)){phaseEl.textContent="—";return}
-// Refuse de compter si les genoux sont fléchis (pompes sur les genoux).
-// Les deux jambes doivent être visibles et presque tendues.
-const legIds=[23,24,25,26,27,28];
-const legsVisible=legIds.every(i=>(points[i].visibility??0)>.45);
-// Si les jambes sont hors cadre, ne bloque pas le compteur.
-if(legsVisible){
- const leftKnee=angle(points[23],points[25],points[27]);
- const rightKnee=angle(points[24],points[26],points[28]);
- // Bloque uniquement une flexion nette des genoux.
- if(leftKnee<125||rightKnee<125){
-  down=false;stableDown=0;stableUp=0;smoothedAngle=null;phaseEl.textContent="GENOUX";return;
+ const visible=ids=>ids.every(i=>(points[i].visibility??0)>.45);
+ const resetPhase=()=>{down=false;stableDown=0;stableUp=0;smoothedAngle=null};
+ if(exercise==="pushup"){
+  const ids=[11,12,13,14,15,16];if(!visible(ids)){phaseEl.textContent="—";return}
+  const legIds=[23,24,25,26,27,28];
+  if(visible(legIds)){
+   const leftKnee=angle(points[23],points[25],points[27]);
+   const rightKnee=angle(points[24],points[26],points[28]);
+   if(leftKnee<125||rightKnee<125){resetPhase();phaseEl.textContent="GENOUX";return}
+  }
+  const a=(angle(points[11],points[13],points[15])+angle(points[12],points[14],points[16]))/2;
+  smoothedAngle=smoothedAngle===null?a:smoothedAngle*.7+a*.3;
+  if(smoothedAngle<100){stableDown++;stableUp=0;if(stableDown>=2){down=true;phaseEl.textContent="BAS"}}
+  else if(smoothedAngle>155){stableUp++;stableDown=0;if(stableUp>=2){if(down){reps++;countEl.textContent=reps;sendOnlineRep()}down=false;phaseEl.textContent="HAUT"}}
+  else{stableDown=0;stableUp=0;phaseEl.textContent=down?"BAS":"EN COURS"}
+  return;
  }
-}
-const a=(angle(points[11],points[13],points[15])+angle(points[12],points[14],points[16]))/2;
-smoothedAngle=smoothedAngle===null?a:smoothedAngle*.7+a*.3;
-if(smoothedAngle<100){stableDown++;stableUp=0;if(stableDown>=2){down=true;phaseEl.textContent="BAS"}}
-else if(smoothedAngle>155){stableUp++;stableDown=0;if(stableUp>=2){if(down){reps++;countEl.textContent=reps;sendOnlineRep()}down=false;phaseEl.textContent="HAUT"}}
-else{stableDown=0;stableUp=0;phaseEl.textContent=down?"BAS":"EN COURS"}
+ if(exercise==="squat"){
+  if(!visible([23,24,25,26,27,28])){phaseEl.textContent="CORPS ENTIER";return}
+  const knee=(angle(points[23],points[25],points[27])+angle(points[24],points[26],points[28]))/2;
+  smoothedAngle=smoothedAngle===null?knee:smoothedAngle*.7+knee*.3;
+  if(smoothedAngle<105){stableDown++;stableUp=0;if(stableDown>=2){down=true;phaseEl.textContent="BAS"}}
+  else if(smoothedAngle>155){stableUp++;stableDown=0;if(stableUp>=2){if(down){reps++;countEl.textContent=reps;sendOnlineRep()}down=false;phaseEl.textContent="DEBOUT"}}
+  else{stableDown=0;stableUp=0;phaseEl.textContent=down?"BAS":"EN COURS"}
+  return;
+ }
+ if(exercise==="plank"){
+  if(!visible([11,23,25,27,12,24,26,28])){plankLastTick=0;phaseEl.textContent="CORPS ENTIER";return}
+  const left=angle(points[11],points[23],points[27]),right=angle(points[12],points[24],points[28]);
+  const aligned=(left+right)/2>150;
+  if(aligned){
+   const now=Date.now();
+   if(plankLastTick&&now-plankLastTick<1500){plankSeconds+=(now-plankLastTick)/1000;reps=Math.floor(plankSeconds);countEl.textContent=reps}
+   plankLastTick=now;phaseEl.textContent="TENU";
+  }else{plankLastTick=0;phaseEl.textContent="AJUSTE"}
+  return;
+ }
+ if(exercise==="mountain"){
+  if(!visible([23,24,25,26,27,28])){phaseEl.textContent="CORPS ENTIER";return}
+  const left=angle(points[23],points[25],points[27]),right=angle(points[24],points[26],points[28]);
+  const l=left<115,r=right<115;
+  if(l&&!leftMountain){reps++;countEl.textContent=reps;sendOnlineRep()}
+  if(r&&!rightMountain){reps++;countEl.textContent=reps;sendOnlineRep()}
+  leftMountain=l;rightMountain=r;
+  phaseEl.textContent=l||r?"GENOU EN HAUT":"ALTERNER";
+ }
 }
 function tick(){
 if(!running||paused)return;
