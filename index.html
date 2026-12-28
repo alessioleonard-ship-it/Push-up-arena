@@ -188,6 +188,17 @@ function stopCamera(){running=false;paused=false;if(raf)cancelAnimationFrame(raf
 function drawPose(points){const draw=new DrawingUtils(ctx);draw.drawConnectors(points,PoseLandmarker.POSE_CONNECTIONS,{color:"#65e6b2",lineWidth:4});draw.drawLandmarks(points,{color:"#fff",lineWidth:1,radius:4})}
 function processPose(points){
 const ids=[11,12,13,14,15,16];if(!ids.every(i=>(points[i].visibility??0)>.55)){phaseEl.textContent="—";return}
+// Refuse de compter si les genoux sont fléchis (pompes sur les genoux).
+// Les deux jambes doivent être visibles et presque tendues.
+const legIds=[23,24,25,26,27,28];
+if(!legIds.every(i=>(points[i].visibility??0)>.55)){
+ down=false;stableDown=0;stableUp=0;smoothedAngle=null;phaseEl.textContent="JAMBES ?";return;
+}
+const leftKnee=angle(points[23],points[25],points[27]);
+const rightKnee=angle(points[24],points[26],points[28]);
+if(leftKnee<140||rightKnee<140){
+ down=false;stableDown=0;stableUp=0;smoothedAngle=null;phaseEl.textContent="GENOUX";return;
+}
 const a=(angle(points[11],points[13],points[15])+angle(points[12],points[14],points[16]))/2;
 smoothedAngle=smoothedAngle===null?a:smoothedAngle*.7+a*.3;
 if(smoothedAngle<100){stableDown++;stableUp=0;if(stableDown>=2){down=true;phaseEl.textContent="BAS"}}
