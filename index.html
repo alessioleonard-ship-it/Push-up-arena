@@ -17,8 +17,8 @@ header{text-align:center;margin:10px 0 22px}
 .brand span{color:var(--mint)}
 .sub{color:var(--muted);font-size:14px;margin-top:9px}
 .panel{background:linear-gradient(145deg,#142235,#0e1724);border:1px solid var(--line);border-radius:24px;padding:14px;box-shadow:0 24px 70px #0006}
-.camera{position:relative;overflow:hidden;border-radius:17px;background:radial-gradient(circle at center,#1b2b3c,#05090f 75%);aspect-ratio:4/3}
-.camera video,.camera canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+.camera{position:relative;overflow:hidden;border-radius:17px;background:#05090f;aspect-ratio:16/9}
+.camera video,.camera canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center center;transform:scaleX(-1);backface-visibility:hidden}
 .camera video{z-index:0}
 .camera canvas{z-index:1;display:block;pointer-events:none}
 .camera-empty[hidden]{display:none!important}
@@ -126,7 +126,7 @@ button:active:not(:disabled){transform:scale(.985)}
  .app{padding-top:20px}
  header{margin-bottom:18px}
  .panel{border-radius:23px}
- .camera{aspect-ratio:4/3}
+ .camera{aspect-ratio:16/9}
  .stats{gap:7px}
  .stat{padding:13px 5px;border-radius:15px}
  .stat small{font-size:8px;letter-spacing:1px}
