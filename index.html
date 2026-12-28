@@ -42,6 +42,12 @@ button:disabled{opacity:.48;cursor:not-allowed}
 .tip h2{font-size:13px;margin:0 0 7px;color:#eaf3ff}
 .tip p{font-size:12px;color:#9aabc0;line-height:1.55;margin:0}
 .tip b{color:#dce8f5}
+.online{margin-top:13px;background:linear-gradient(145deg,#132b31,#0b1b25);border:1px solid #28534e;border-radius:17px;padding:14px}
+.online h2{margin:0 0 6px;font-size:15px}.online p{margin:0 0 11px;color:#a8c3c0;font-size:12px;line-height:1.45}
+.online-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.online-row button{flex:1}
+.online-status{font-size:12px;color:#a8c3c0;margin-top:10px;min-height:16px}
+.online-score{display:flex;justify-content:space-between;gap:10px;margin-top:10px;font-size:12px;color:#d9ece8}
 .footer{text-align:center;color:#71849a;font-size:11px;line-height:1.5;margin:13px 5px 0}
 @media(min-width:600px){.panel{padding:18px}.camera{aspect-ratio:16/9}.stat{padding:16px}.actions{grid-template-columns:1.2fr 1fr 1fr}}
 @media(max-width:390px){body{padding-left:9px;padding-right:9px}.panel{padding:10px}.pill{font-size:10px;padding:6px 8px}.stat{padding:10px 4px}.actions{gap:7px}button{font-size:12px;padding:12px 7px}}
@@ -66,6 +72,16 @@ button:disabled{opacity:.48;cursor:not-allowed}
 <button class="secondary" id="pause" disabled>Pause</button>
 <button class="tertiary" id="reset">Réinitialiser</button>
 </div>
+<div class="online">
+<h2>⚡ Matchmaking en ligne</h2>
+<p>Affronte un autre joueur pendant 60 secondes. Vous ne voyez jamais vos caméras : seuls les scores sont partagés.</p>
+<div class="online-row">
+<button class="primary" id="onlineJoin">Trouver un adversaire</button>
+<button class="tertiary" id="onlineLeave" disabled>Annuler</button>
+</div>
+<div class="online-status" id="onlineStatus" aria-live="polite">Active d’abord la caméra pour compter tes pompes en match.</div>
+<div class="online-score"><span>Toi : <b id="myScore">0</b></span><span>Adversaire : <b id="opScore">—</b></span><span id="onlineClock">--:--</span></div>
+</div>
 <p class="status" id="status" aria-live="polite">Place ton téléphone de face, à hauteur du torse.</p>
 <div class="tip"><h2>Conseils de placement</h2><p>Pose le téléphone sur un support stable, cadre le haut du corps et garde les deux bras visibles. Fais tes mouvements à ton rythme et arrête si tu ressens une douleur.</p></div>
 </section>
@@ -73,10 +89,72 @@ button:disabled{opacity:.48;cursor:not-allowed}
 </main>
 <script type="module">
 import {PoseLandmarker,FilesetResolver,DrawingUtils} from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
+import {createClient} from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+const supabase=createClient("https://plqgmhcorltdlsuratsw.supabase.co","sb_publishable_0ggBmj0BdeO65unhi7M-cA_XgruITB7");
 const $=s=>document.querySelector(s);
 const video=$("#video"),canvas=$("#canvas"),ctx=canvas.getContext("2d");
 const countEl=$("#count"),phaseEl=$("#phase"),timerEl=$("#timer"),statusEl=$("#status"),camState=$("#camState"),dot=$("#dot"),startBtn=$("#start"),pauseBtn=$("#pause"),empty=$("#empty");
 let landmarker=null,stream=null,reps=0,down=false,running=false,paused=false,startAt=0,elapsedBefore=0,raf=0,lastVideo=-1,smoothedAngle=null,stableDown=0,stableUp=0;
+let onlineMatch=null,onlineChannel=null,queueTimer=null,onlineUser=null,onlineStartedAt=0,onlineEndsAt=0,scoreSending=false;
+const onlineJoin=$("#onlineJoin"),onlineLeave=$("#onlineLeave"),onlineStatus=$("#onlineStatus"),myScore=$("#myScore"),opScore=$("#opScore"),onlineClock=$("#onlineClock");
+function onlineMessage(s){onlineStatus.textContent=s}
+async function ensureOnlineUser(){
+ const {data,error}=await supabase.auth.getSession();if(error)throw error;
+ if(data.session){onlineUser=data.session.user;return}
+ const {data:created,error:signError}=await supabase.auth.signInAnonymously();if(signError)throw signError;onlineUser=created.user;
+}
+function clearOnline(){
+ if(queueTimer){clearInterval(queueTimer);queueTimer=null}
+ if(onlineChannel){supabase.removeChannel(onlineChannel);onlineChannel=null}
+ onlineMatch=null;onlineStartedAt=0;onlineEndsAt=0;scoreSending=false;
+ onlineJoin.disabled=false;onlineLeave.disabled=true;onlineClock.textContent="--:--";opScore.textContent="—";
+}
+async function joinOnline(){
+ if(!running||paused){onlineMessage("Active la caméra avant de chercher un adversaire.");return}
+ onlineJoin.disabled=true;onlineLeave.disabled=false;onlineMessage("Connexion au matchmaking…");
+ try{
+  await ensureOnlineUser();
+  const {data,error}=await supabase.rpc("push_join_matchmaking");if(error)throw error;
+  const result=Array.isArray(data)?data[0]:data;
+  if(result?.match_id){await attachOnlineMatch(result.match_id);return}
+  onlineMessage("Recherche d’un adversaire… garde cette page ouverte.");
+  queueTimer=setInterval(async()=>{
+   try{const {data:d,error:e}=await supabase.rpc("push_join_matchmaking");if(e)throw e;const row=Array.isArray(d)?d[0]:d;if(row?.match_id){clearInterval(queueTimer);queueTimer=null;await attachOnlineMatch(row.match_id)}}
+   catch(e){clearOnline();onlineMessage("Erreur matchmaking : "+e.message)}
+  },2000);
+ }catch(e){clearOnline();onlineMessage("Matchmaking indisponible : "+e.message)}
+}
+async function attachOnlineMatch(id){
+ if(queueTimer){clearInterval(queueTimer);queueTimer=null}
+ const {data,error}=await supabase.from("push_matches").select("*").eq("id",id).single();if(error)throw error;
+ onlineMatch=data;onlineStartedAt=new Date(data.starts_at).getTime();onlineEndsAt=new Date(data.ends_at).getTime();
+ updateOnlineMatch(data);
+ onlineChannel=supabase.channel("push-match-"+id).on("postgres_changes",{event:"UPDATE",schema:"public",table:"push_matches",filter:"id=eq."+id},payload=>{onlineMatch=payload.new;updateOnlineMatch(payload.new)}).subscribe();
+ onlineMessage("Adversaire trouvé ! Prépare-toi, le match commence dans 5 secondes.");
+ onlineJoin.disabled=true;onlineLeave.disabled=true;
+}
+function updateOnlineMatch(m){
+ const mine=m.player_one===onlineUser?.id?m.score_one:m.score_two;
+ const other=m.player_one===onlineUser?.id?m.score_two:m.score_one;
+ myScore.textContent=mine;opScore.textContent=other;
+ if(m.status==="finished"||Date.now()>=new Date(m.ends_at).getTime()){
+  onlineMessage(mine>other?"🏆 Victoire !":mine<other?"Match terminé : ton adversaire gagne.":"Égalité !");
+  if(onlineMatch)onlineMatch.status="finished";
+  if(onlineChannel){supabase.removeChannel(onlineChannel);onlineChannel=null}
+  onlineJoin.disabled=false;onlineLeave.disabled=true;return;
+ }
+ onlineMessage(Date.now()<new Date(m.starts_at).getTime()?"Match trouvé : départ imminent !":"Match en cours — donne le meilleur de toi-même !");
+}
+async function sendOnlineRep(){
+ if(!onlineMatch||onlineMatch.status!=="active"||Date.now()<onlineStartedAt||Date.now()>=onlineEndsAt||scoreSending)return;
+ scoreSending=true;
+ try{const {error}=await supabase.rpc("push_submit_rep",{p_match_id:onlineMatch.id});if(error)throw error}
+ catch(e){onlineMessage("Synchronisation du score impossible : "+e.message)}
+ finally{scoreSending=false}
+}
+onlineJoin.addEventListener("click",joinOnline);
+onlineLeave.addEventListener("click",async()=>{try{if(onlineUser)await supabase.rpc("push_leave_queue")}catch{}clearOnline();onlineMessage("Recherche annulée.")});
+
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 function angle(a,b,c){const ab=[a.x-b.x,a.y-b.y],cb=[c.x-b.x,c.y-b.y],dot=ab[0]*cb[0]+ab[1]*cb[1],m=Math.hypot(...ab)*Math.hypot(...cb);if(!m)return 180;return Math.acos(clamp(dot/m,-1,1))*180/Math.PI}
 function formatTime(s){return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")}
@@ -89,11 +167,15 @@ const ids=[11,12,13,14,15,16];if(!ids.every(i=>(points[i].visibility??0)>.55)){p
 const a=(angle(points[11],points[13],points[15])+angle(points[12],points[14],points[16]))/2;
 smoothedAngle=smoothedAngle===null?a:smoothedAngle*.7+a*.3;
 if(smoothedAngle<100){stableDown++;stableUp=0;if(stableDown>=2){down=true;phaseEl.textContent="BAS"}}
-else if(smoothedAngle>155){stableUp++;stableDown=0;if(stableUp>=2){if(down){reps++;countEl.textContent=reps}down=false;phaseEl.textContent="HAUT"}}
+else if(smoothedAngle>155){stableUp++;stableDown=0;if(stableUp>=2){if(down){reps++;countEl.textContent=reps;sendOnlineRep()}down=false;phaseEl.textContent="HAUT"}}
 else{stableDown=0;stableUp=0;phaseEl.textContent=down?"BAS":"EN COURS"}
 }
 function tick(){
 if(!running||paused)return;
+if(onlineMatch&&onlineMatch.status==="active"){
+ const left=Math.max(0,Math.ceil((onlineEndsAt-Date.now())/1000));onlineClock.textContent=formatTime(left);
+ if(left===0)updateOnlineMatch(onlineMatch);
+}
 if(video.currentTime!==lastVideo&&video.readyState>=2){
 lastVideo=video.currentTime;canvas.width=video.videoWidth;canvas.height=video.videoHeight;ctx.clearRect(0,0,canvas.width,canvas.height);
 try{const result=landmarker.detectForVideo(video,performance.now());if(result.landmarks?.length){drawPose(result.landmarks[0]);processPose(result.landmarks[0])}else phaseEl.textContent="—"}catch(e){statusEl.textContent="La détection a rencontré un problème. Essaie de relancer la caméra."}
@@ -116,7 +198,7 @@ if(!paused){elapsedBefore+= (Date.now()-startAt)/1000;paused=true;cancelAnimatio
 else{paused=false;startAt=Date.now();pauseBtn.textContent="Pause";camState.textContent="Caméra active";dot.classList.add("live");statusEl.textContent="C’est reparti !";tick()}
 });
 $("#reset").addEventListener("click",()=>{reps=0;down=false;stableDown=0;stableUp=0;smoothedAngle=null;elapsedBefore=0;startAt=Date.now();countEl.textContent="0";phaseEl.textContent="—";updateTimer();statusEl.textContent=running?"Compteur réinitialisé.":"Prêt pour une nouvelle session."});
-window.addEventListener("pagehide",stopCamera);
+window.addEventListener("pagehide",()=>{if(onlineUser)supabase.rpc("push_leave_queue");stopCamera()});
 </script>
 </body>
 </html>
