@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#080d16">
+<script defer crossorigin="anonymous" src="https://viable-doberman-9537.clerk.accounts.dev/npm/@clerk/ui@1/dist/ui.browser.js" type="text/javascript"></script>
+<script defer crossorigin="anonymous" data-clerk-publishable-key="pk_test_dmlhYmxlLWRvYmVybWFuLTk1MzcuY2xlcmsuYWNjb3VudHMuZGV2JA" src="https://viable-doberman-9537.clerk.accounts.dev/npm/@clerk/clerk-js@6/dist/clerk.browser.js" type="text/javascript"></script>
 <title>Push Arena — Entraînement</title>
 <style>
 :root{color-scheme:dark;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;--bg:#080d16;--panel:#111c2a;--line:#26384d;--muted:#9aabc0;--mint:#65e6b2;--blue:#8eb8ff}
@@ -154,14 +156,25 @@ async function sendOnlineRep(){
  catch(e){onlineMessage("Synchronisation du score impossible : "+e.message)}
  finally{scoreSending=false}
 }
+let clerkReady=false;
+async function initClerk(){
+ try{
+  await Clerk.load({ui:{ClerkUI:window.__internal_ClerkUICtor}});
+  clerkReady=true;
+  const refreshClerkButton=()=>{googleLogin.textContent=Clerk.isSignedIn?"Déconnexion":"Continuer avec Google";googleLogin.disabled=false;};
+  Clerk.addListener(refreshClerkButton);
+  refreshClerkButton();
+ }catch(e){googleLogin.disabled=false;onlineMessage("Connexion indisponible : "+(e.message||"réessaie plus tard."));}
+}
+window.addEventListener("load",initClerk,{once:true});
 googleLogin.addEventListener("click",async()=>{
- googleLogin.disabled=true;onlineMessage("Redirection vers Google…");
- try{const {error}=await supabase.auth.signInWithOAuth({provider:"google",options:{redirectTo:window.location.origin}});if(error)throw error}
- catch(e){onlineMessage("Connexion Google impossible : "+e.message);googleLogin.disabled=false}
-});
-supabase.auth.onAuthStateChange((_event,session)=>{
- if(session?.user){onlineUser=session.user;googleLogin.textContent=session.user.is_anonymous?"Continuer avec Google":"Connecté avec Google";googleLogin.disabled=false}
- else{onlineUser=null;googleLogin.textContent="Continuer avec Google";googleLogin.disabled=false}
+ if(!clerkReady){onlineMessage("Le service de connexion charge…");return}
+ googleLogin.disabled=true;
+ try{
+  if(Clerk.isSignedIn){await Clerk.signOut();onlineMessage("Déconnecté de ton compte.");}
+  else{await Clerk.openSignIn();}
+ }catch(e){onlineMessage("Connexion impossible : "+(e.message||"réessaie."));}
+ finally{googleLogin.disabled=false;googleLogin.textContent=Clerk.isSignedIn?"Déconnexion":"Continuer avec Google";}
 });
 onlineJoin.addEventListener("click",joinOnline);
 onlineLeave.addEventListener("click",async()=>{try{if(onlineUser)await supabase.rpc("push_leave_queue")}catch{}clearOnline();onlineMessage("Recherche annulée.")});
