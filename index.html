@@ -18,8 +18,10 @@ header{text-align:center;margin:10px 0 22px}
 .sub{color:var(--muted);font-size:14px;margin-top:9px}
 .panel{background:linear-gradient(145deg,#142235,#0e1724);border:1px solid var(--line);border-radius:24px;padding:14px;box-shadow:0 24px 70px #0006}
 .camera{position:relative;overflow:hidden;border-radius:17px;background:radial-gradient(circle at center,#1b2b3c,#05090f 75%);aspect-ratio:4/3}
-.camera video{position:absolute;width:1px;height:1px;left:0;top:0;opacity:0;pointer-events:none}
-.camera canvas{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:1;pointer-events:none}
+.camera video,.camera canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+.camera video{z-index:0}
+.camera canvas{z-index:1;display:block;pointer-events:none}
+.camera-empty[hidden]{display:none!important}
 .camera-empty{position:absolute;inset:0;display:grid;place-content:center;text-align:center;gap:8px;color:#aab8c9;padding:20px}
 .camera-empty strong{color:#f5f7fb;font-size:16px}
 .camera-empty .cam-icon{font-size:34px}
@@ -296,7 +298,7 @@ function formatTime(s){return String(Math.floor(s/60)).padStart(2,"0")+":"+Strin
 function elapsed(){return elapsedBefore+(running&&!paused?(Date.now()-startAt)/1000:0)}
 function updateTimer(){timerEl.textContent=formatTime(Math.floor(elapsed()))}
 function stopCamera(){running=false;paused=false;if(raf)cancelAnimationFrame(raf);if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}video.srcObject=null;ctx.clearRect(0,0,canvas.width,canvas.height);empty.hidden=false;camState.textContent="Caméra inactive";dot.classList.remove("live");startBtn.disabled=false;startBtn.textContent="Activer la caméra";pauseBtn.disabled=true;pauseBtn.textContent="Pause"}
-function drawPose(points){const draw=new DrawingUtils(ctx);const mirrored=points.map(p=>({...p,x:1-p.x}));draw.drawConnectors(mirrored,PoseLandmarker.POSE_CONNECTIONS,{color:"#65e6b2",lineWidth:4});draw.drawLandmarks(mirrored,{color:"#fff",lineWidth:1,radius:4})}
+function drawPose(points){const draw=new DrawingUtils(ctx);draw.drawConnectors(points,PoseLandmarker.POSE_CONNECTIONS,{color:"#65e6b2",lineWidth:4});draw.drawLandmarks(points,{color:"#fff",lineWidth:1,radius:4})}
 function processPose(points){
  const visible=ids=>ids.every(i=>(points[i].visibility??0)>.45);
  const resetPhase=()=>{down=false;stableDown=0;stableUp=0;smoothedAngle=null};
@@ -353,7 +355,7 @@ if(onlineMatch&&onlineMatch.status==="active"){
 }
 if(video.currentTime!==lastVideo&&video.readyState>=2){
 lastVideo=video.currentTime;if(canvas.width!==video.videoWidth||canvas.height!==video.videoHeight){canvas.width=video.videoWidth;canvas.height=video.videoHeight}ctx.clearRect(0,0,canvas.width,canvas.height);
-try{ctx.save();ctx.translate(canvas.width,0);ctx.scale(-1,1);ctx.drawImage(video,0,0,canvas.width,canvas.height);ctx.restore();const result=landmarker.detectForVideo(video,performance.now());if(result.landmarks?.length){drawPose(result.landmarks[0]);processPose(result.landmarks[0])}else phaseEl.textContent="—"}catch(e){ctx.restore?.();statusEl.textContent="La détection a rencontré un problème. Essaie de relancer la caméra."}
+try{const result=landmarker.detectForVideo(video,performance.now());if(result.landmarks?.length){drawPose(result.landmarks[0]);processPose(result.landmarks[0])}else phaseEl.textContent="—"}catch(e){statusEl.textContent="La détection a rencontré un problème. Essaie de relancer la caméra."}
 }
 updateTimer();raf=requestAnimationFrame(tick)
 }
