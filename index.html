@@ -76,6 +76,7 @@ button:disabled{opacity:.48;cursor:not-allowed}
 <h2>⚡ Matchmaking en ligne</h2>
 <p>Affronte un autre joueur pendant 60 secondes. Vous ne voyez jamais vos caméras : seuls les scores sont partagés.</p>
 <div class="online-row">
+<button class="tertiary" id="googleLogin">Continuer avec Google</button>
 <button class="primary" id="onlineJoin">Trouver un adversaire</button>
 <button class="tertiary" id="onlineLeave" disabled>Annuler</button>
 </div>
@@ -97,6 +98,7 @@ const countEl=$("#count"),phaseEl=$("#phase"),timerEl=$("#timer"),statusEl=$("#s
 let landmarker=null,stream=null,reps=0,down=false,running=false,paused=false,startAt=0,elapsedBefore=0,raf=0,lastVideo=-1,smoothedAngle=null,stableDown=0,stableUp=0;
 let onlineMatch=null,onlineChannel=null,queueTimer=null,onlineUser=null,onlineStartedAt=0,onlineEndsAt=0,scoreSending=false;
 const onlineJoin=$("#onlineJoin"),onlineLeave=$("#onlineLeave"),onlineStatus=$("#onlineStatus"),myScore=$("#myScore"),opScore=$("#opScore"),onlineClock=$("#onlineClock");
+const googleLogin=$("#googleLogin");
 function onlineMessage(s){onlineStatus.textContent=s}
 async function ensureOnlineUser(){
  const {data,error}=await supabase.auth.getSession();if(error)throw error;
@@ -152,6 +154,15 @@ async function sendOnlineRep(){
  catch(e){onlineMessage("Synchronisation du score impossible : "+e.message)}
  finally{scoreSending=false}
 }
+googleLogin.addEventListener("click",async()=>{
+ googleLogin.disabled=true;onlineMessage("Redirection vers Google…");
+ try{const {error}=await supabase.auth.signInWithOAuth({provider:"google",options:{redirectTo:window.location.origin}});if(error)throw error}
+ catch(e){onlineMessage("Connexion Google impossible : "+e.message);googleLogin.disabled=false}
+});
+supabase.auth.onAuthStateChange((_event,session)=>{
+ if(session?.user){onlineUser=session.user;googleLogin.textContent=session.user.is_anonymous?"Continuer avec Google":"Connecté avec Google";googleLogin.disabled=false}
+ else{onlineUser=null;googleLogin.textContent="Continuer avec Google";googleLogin.disabled=false}
+});
 onlineJoin.addEventListener("click",joinOnline);
 onlineLeave.addEventListener("click",async()=>{try{if(onlineUser)await supabase.rpc("push_leave_queue")}catch{}clearOnline();onlineMessage("Recherche annulée.")});
 
