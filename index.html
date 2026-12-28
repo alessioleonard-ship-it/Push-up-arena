@@ -1,24 +1,122 @@
 <!doctype html>
 <html lang="fr">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Push Arena</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#080d16">
+<title>Push Arena — Entraînement</title>
 <style>
-:root{color-scheme:dark;font-family:Inter,system-ui,-apple-system,sans-serif}*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at top,#172b43,#080d16 65%);color:#f5f7fb;display:flex;justify-content:center;padding:24px 14px}.app{width:min(760px,100%)}header{text-align:center;margin:12px 0 22px}h1{font-size:clamp(34px,8vw,56px);margin:0;font-weight:900;letter-spacing:-2px}h1 span{color:#65e6b2}.sub{color:#9baabd;margin-top:8px}.panel{background:#121c2b;border:1px solid #26384d;border-radius:22px;padding:16px;box-shadow:0 20px 60px #0005}.camera{position:relative;overflow:hidden;border-radius:16px;background:#05090f;aspect-ratio:4/3}.camera video,.camera canvas{position:absolute;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}.camera canvas{inset:0}.overlay{position:absolute;inset:12px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none}.pill{background:#0b1422cc;border:1px solid #ffffff25;border-radius:99px;padding:8px 12px;font-size:12px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}.stat{background:#0b1422;border-radius:14px;padding:12px;text-align:center}.stat strong{display:block;font-size:28px}.stat small{color:#8fa2b8}.actions{display:flex;gap:10px;flex-wrap:wrap}button{border:0;border-radius:13px;padding:14px 18px;font-weight:800;font-size:15px;cursor:pointer;background:#65e6b2;color:#07130f;flex:1}button.secondary{background:#26384d;color:#eef5ff}.status{color:#9fb0c4;font-size:13px;text-align:center;margin:12px 0 2px}.hint{color:#8fa2b8;font-size:12px;line-height:1.5;margin:14px 2px 2px} @media(max-width:420px){body{padding:12px}.panel{padding:10px}.stat strong{font-size:24px}}
+:root{color-scheme:dark;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;--bg:#080d16;--panel:#111c2a;--line:#26384d;--muted:#9aabc0;--mint:#65e6b2;--blue:#8eb8ff}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -12%,#1d3b55 0%,#0b1421 42%,var(--bg) 78%);color:#f5f7fb;padding:env(safe-area-inset-top) 14px env(safe-area-inset-bottom);display:flex;justify-content:center}
+.app{width:min(760px,100%);padding:22px 0 34px}
+header{text-align:center;margin:10px 0 22px}
+.brand{font-size:clamp(35px,9vw,56px);font-weight:950;letter-spacing:-2.8px;line-height:1}
+.brand span{color:var(--mint)}
+.sub{color:var(--muted);font-size:14px;margin-top:9px}
+.panel{background:linear-gradient(145deg,#142235,#0e1724);border:1px solid var(--line);border-radius:24px;padding:14px;box-shadow:0 24px 70px #0006}
+.camera{position:relative;overflow:hidden;border-radius:17px;background:radial-gradient(circle at center,#1b2b3c,#05090f 75%);aspect-ratio:4/3}
+.camera video,.camera canvas{position:absolute;width:100%;height:100%;inset:0;object-fit:cover;transform:scaleX(-1)}
+.camera canvas{pointer-events:none}
+.camera-empty{position:absolute;inset:0;display:grid;place-content:center;text-align:center;gap:8px;color:#aab8c9;padding:20px}
+.camera-empty strong{color:#f5f7fb;font-size:16px}
+.camera-empty .cam-icon{font-size:34px}
+.overlay{position:absolute;inset:11px 11px auto;display:flex;justify-content:space-between;gap:8px;pointer-events:none}
+.pill{background:#07111ddd;border:1px solid #ffffff24;border-radius:99px;padding:7px 11px;font-size:11px;font-weight:700;backdrop-filter:blur(8px)}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#8997a8;margin-right:6px}
+.dot.live{background:var(--mint);box-shadow:0 0 10px var(--mint)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:13px 0}
+.stat{background:#091321;border:1px solid #ffffff0c;border-radius:15px;padding:12px 7px;text-align:center;min-width:0}
+.stat strong{display:block;font-size:clamp(23px,6vw,32px);font-variant-numeric:tabular-nums;letter-spacing:-1px}
+.stat small{display:block;color:#8fa2b8;font-size:10px;font-weight:800;letter-spacing:1px;margin-top:3px}
+.phase{color:var(--mint)}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+button{border:0;border-radius:13px;padding:14px 12px;font:800 14px inherit;cursor:pointer;min-height:48px;transition:transform .15s,opacity .15s}
+button:active{transform:scale(.98)}
+button:disabled{opacity:.48;cursor:not-allowed}
+.primary{background:var(--mint);color:#06140e}
+.secondary{background:#26384d;color:#eef5ff}
+.tertiary{background:#172536;color:#c5d3e2;border:1px solid #30445a}
+.status{color:#c4d2e2;font-size:13px;line-height:1.45;text-align:center;margin:13px 4px 2px;min-height:19px}
+.tip{margin-top:13px;background:#0b1522;border:1px solid #23364a;border-radius:15px;padding:13px 14px}
+.tip h2{font-size:13px;margin:0 0 7px;color:#eaf3ff}
+.tip p{font-size:12px;color:#9aabc0;line-height:1.55;margin:0}
+.tip b{color:#dce8f5}
+.footer{text-align:center;color:#71849a;font-size:11px;line-height:1.5;margin:13px 5px 0}
+@media(min-width:600px){.panel{padding:18px}.camera{aspect-ratio:16/9}.stat{padding:16px}.actions{grid-template-columns:1.2fr 1fr 1fr}}
+@media(max-width:390px){body{padding-left:9px;padding-right:9px}.panel{padding:10px}.pill{font-size:10px;padding:6px 8px}.stat{padding:10px 4px}.actions{gap:7px}button{font-size:12px;padding:12px 7px}}
 </style>
 </head>
-<body><main class="app"><header><h1>PUSH <span>ARENA</span></h1><div class="sub">Ton entraînement. Ta progression.</div></header>
-<section class="panel"><div class="camera"><video id="video" playsinline muted></video><canvas id="canvas"></canvas><div class="overlay"><span class="pill" id="camState">Caméra inactive</span><span class="pill">Vue de face</span></div></div>
-<div class="stats"><div class="stat"><strong id="count">0</strong><small>POMPES</small></div><div class="stat"><strong id="phase">—</strong><small>POSITION</small></div><div class="stat"><strong id="timer">00:00</strong><small>TEMPS</small></div></div>
-<div class="actions"><button id="start">Activer la caméra</button><button class="secondary" id="reset">Réinitialiser</button></div><p class="status" id="status">Place ton téléphone de face, à hauteur du torse.</p><p class="hint">Le squelette aide à suivre les mouvements des bras. La détection est expérimentale : la vue de face ne permet pas de vérifier précisément la profondeur ni l’alignement complet du corps. La vidéo est traitée dans ton navigateur.</p></section></main>
+<body>
+<main class="app">
+<header><div class="brand">PUSH <span>ARENA</span></div><div class="sub">Ton entraînement. Ta progression.</div></header>
+<section class="panel">
+<div class="camera">
+<video id="video" playsinline muted></video><canvas id="canvas"></canvas>
+<div class="camera-empty" id="empty"><div class="cam-icon">◎</div><strong>Prêt à commencer ?</strong><span>Active la caméra pour afficher ton squelette.</span></div>
+<div class="overlay"><span class="pill"><i class="dot" id="dot"></i><span id="camState">Caméra inactive</span></span><span class="pill">VUE DE FACE</span></div>
+</div>
+<div class="stats">
+<div class="stat"><strong id="count">0</strong><small>POMPES</small></div>
+<div class="stat"><strong class="phase" id="phase">—</strong><small>POSITION</small></div>
+<div class="stat"><strong id="timer">00:00</strong><small>TEMPS</small></div>
+</div>
+<div class="actions">
+<button class="primary" id="start">Activer la caméra</button>
+<button class="secondary" id="pause" disabled>Pause</button>
+<button class="tertiary" id="reset">Réinitialiser</button>
+</div>
+<p class="status" id="status" aria-live="polite">Place ton téléphone de face, à hauteur du torse.</p>
+<div class="tip"><h2>Conseils de placement</h2><p>Pose le téléphone sur un support stable, cadre le haut du corps et garde les deux bras visibles. Fais tes mouvements à ton rythme et arrête si tu ressens une douleur.</p></div>
+</section>
+<p class="footer">Détection automatique expérimentale. La vue de face estime l’angle des bras, mais ne mesure pas précisément la profondeur ni l’alignement complet du corps. Le flux vidéo est traité dans ton navigateur et n’est pas envoyé à un serveur par cette page.</p>
+</main>
 <script type="module">
 import {PoseLandmarker,FilesetResolver,DrawingUtils} from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
-const video=document.querySelector('#video'),canvas=document.querySelector('#canvas'),ctx=canvas.getContext('2d');
-const countEl=document.querySelector('#count'),phaseEl=document.querySelector('#phase'),timerEl=document.querySelector('#timer'),statusEl=document.querySelector('#status'),camState=document.querySelector('#camState'),startBtn=document.querySelector('#start');
-let landmarker,stream,reps=0,down=false,running=false,startAt=0,raf=0,lastVideo=-1;
-function angle(a,b,c){const ab=[a.x-b.x,a.y-b.y],cb=[c.x-b.x,c.y-b.y];const dot=ab[0]*cb[0]+ab[1]*cb[1],m=Math.hypot(...ab)*Math.hypot(...cb);return Math.acos(Math.max(-1,Math.min(1,dot/m)))*180/Math.PI}
-function tick(){if(!running)return; if(video.currentTime!==lastVideo&&video.readyState>=2){lastVideo=video.currentTime;canvas.width=video.videoWidth;canvas.height=video.videoHeight;ctx.clearRect(0,0,canvas.width,canvas.height);const result=landmarker.detectForVideo(video,performance.now());if(result.landmarks?.length){const p=result.landmarks[0];const draw=new DrawingUtils(ctx);draw.drawConnectors(p,PoseLandmarker.POSE_CONNECTIONS,{color:'#65e6b2',lineWidth:4});draw.drawLandmarks(p,{color:'#fff',lineWidth:1,radius:4});const left=angle(p[11],p[13],p[15]),right=angle(p[12],p[14],p[16]),a=(left+right)/2;if([p[11],p[12],p[13],p[14],p[15],p[16]].every(x=>x.visibility>.45)){if(a<100){down=true;phaseEl.textContent='BAS'}else if(a>155&&down){reps++;countEl.textContent=reps;down=false;phaseEl.textContent='HAUT'}else phaseEl.textContent=down?'BAS':'HAUT'}else phaseEl.textContent='—'}else phaseEl.textContent='—'}
-const s=Math.floor((Date.now()-startAt)/1000);timerEl.textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');raf=requestAnimationFrame(tick)}
-startBtn.onclick=async()=>{try{startBtn.disabled=true;statusEl.textContent='Initialisation de la détection…';if(!landmarker){const vision=await FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');landmarker=await PoseLandmarker.createFromOptions(vision,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task',delegate:'GPU'},runningMode:'VIDEO',numPoses:1});}stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1280},height:{ideal:720}},audio:false});video.srcObject=stream;await video.play();running=true;startAt=Date.now();camState.textContent='Caméra active';statusEl.textContent='Détection active — commence quand tu es prêt.';startBtn.textContent='Caméra activée';tick()}catch(e){statusEl.textContent='Impossible d’activer la caméra : '+e.message;startBtn.disabled=false}};
-document.querySelector('#reset').onclick=()=>{reps=0;countEl.textContent='0';phaseEl.textContent='—';down=false;startAt=Date.now();timerEl.textContent='00:00'};
-</script></body></html>
+const $=s=>document.querySelector(s);
+const video=$("#video"),canvas=$("#canvas"),ctx=canvas.getContext("2d");
+const countEl=$("#count"),phaseEl=$("#phase"),timerEl=$("#timer"),statusEl=$("#status"),camState=$("#camState"),dot=$("#dot"),startBtn=$("#start"),pauseBtn=$("#pause"),empty=$("#empty");
+let landmarker=null,stream=null,reps=0,down=false,running=false,paused=false,startAt=0,elapsedBefore=0,raf=0,lastVideo=-1,smoothedAngle=null,stableDown=0,stableUp=0;
+const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
+function angle(a,b,c){const ab=[a.x-b.x,a.y-b.y],cb=[c.x-b.x,c.y-b.y],dot=ab[0]*cb[0]+ab[1]*cb[1],m=Math.hypot(...ab)*Math.hypot(...cb);if(!m)return 180;return Math.acos(clamp(dot/m,-1,1))*180/Math.PI}
+function formatTime(s){return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")}
+function elapsed(){return elapsedBefore+(running&&!paused?(Date.now()-startAt)/1000:0)}
+function updateTimer(){timerEl.textContent=formatTime(Math.floor(elapsed()))}
+function stopCamera(){running=false;paused=false;if(raf)cancelAnimationFrame(raf);if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}video.srcObject=null;ctx.clearRect(0,0,canvas.width,canvas.height);empty.hidden=false;camState.textContent="Caméra inactive";dot.classList.remove("live");startBtn.disabled=false;startBtn.textContent="Activer la caméra";pauseBtn.disabled=true;pauseBtn.textContent="Pause"}
+function drawPose(points){const draw=new DrawingUtils(ctx);draw.drawConnectors(points,PoseLandmarker.POSE_CONNECTIONS,{color:"#65e6b2",lineWidth:4});draw.drawLandmarks(points,{color:"#fff",lineWidth:1,radius:4})}
+function processPose(points){
+const ids=[11,12,13,14,15,16];if(!ids.every(i=>(points[i].visibility??0)>.55)){phaseEl.textContent="—";return}
+const a=(angle(points[11],points[13],points[15])+angle(points[12],points[14],points[16]))/2;
+smoothedAngle=smoothedAngle===null?a:smoothedAngle*.7+a*.3;
+if(smoothedAngle<100){stableDown++;stableUp=0;if(stableDown>=2){down=true;phaseEl.textContent="BAS"}}
+else if(smoothedAngle>155){stableUp++;stableDown=0;if(stableUp>=2){if(down){reps++;countEl.textContent=reps}down=false;phaseEl.textContent="HAUT"}}
+else{stableDown=0;stableUp=0;phaseEl.textContent=down?"BAS":"EN COURS"}
+}
+function tick(){
+if(!running||paused)return;
+if(video.currentTime!==lastVideo&&video.readyState>=2){
+lastVideo=video.currentTime;canvas.width=video.videoWidth;canvas.height=video.videoHeight;ctx.clearRect(0,0,canvas.width,canvas.height);
+try{const result=landmarker.detectForVideo(video,performance.now());if(result.landmarks?.length){drawPose(result.landmarks[0]);processPose(result.landmarks[0])}else phaseEl.textContent="—"}catch(e){statusEl.textContent="La détection a rencontré un problème. Essaie de relancer la caméra."}
+}
+updateTimer();raf=requestAnimationFrame(tick)
+}
+async function startCamera(){
+try{
+startBtn.disabled=true;statusEl.textContent="Préparation de la détection…";
+if(!navigator.mediaDevices?.getUserMedia)throw new Error("Caméra indisponible. Ouvre le site en HTTPS dans Safari.");
+if(!landmarker){const vision=await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");landmarker=await PoseLandmarker.createFromOptions(vision,{baseOptions:{modelAssetPath:"https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task",delegate:"GPU"},runningMode:"VIDEO",numPoses:1,minPoseDetectionConfidence:.55,minPosePresenceConfidence:.55,minTrackingConfidence:.55})}
+stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"user"},width:{ideal:1280},height:{ideal:720}},audio:false});
+video.srcObject=stream;await video.play();empty.hidden=true;running=true;paused=false;startAt=Date.now();lastVideo=-1;camState.textContent="Caméra active";dot.classList.add("live");statusEl.textContent="Détection active. Commence quand tu es prêt.";startBtn.textContent="Caméra active";pauseBtn.disabled=false;pauseBtn.textContent="Pause";tick()
+}catch(e){if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;startBtn.disabled=false;startBtn.textContent="Réessayer";statusEl.textContent="Caméra impossible à démarrer : "+(e.message||"vérifie l’autorisation Safari.")}
+}
+startBtn.addEventListener("click",()=>{if(!running)startCamera()});
+pauseBtn.addEventListener("click",()=>{
+if(!running)return;
+if(!paused){elapsedBefore+= (Date.now()-startAt)/1000;paused=true;cancelAnimationFrame(raf);pauseBtn.textContent="Reprendre";camState.textContent="En pause";dot.classList.remove("live");statusEl.textContent="Session en pause."}
+else{paused=false;startAt=Date.now();pauseBtn.textContent="Pause";camState.textContent="Caméra active";dot.classList.add("live");statusEl.textContent="C’est reparti !";tick()}
+});
+$("#reset").addEventListener("click",()=>{reps=0;down=false;stableDown=0;stableUp=0;smoothedAngle=null;elapsedBefore=0;startAt=Date.now();countEl.textContent="0";phaseEl.textContent="—";updateTimer();statusEl.textContent=running?"Compteur réinitialisé.":"Prêt pour une nouvelle session."});
+window.addEventListener("pagehide",stopCamera);
+</script>
+</body>
+</html>
