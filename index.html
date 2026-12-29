@@ -17,13 +17,9 @@ header{text-align:center;margin:10px 0 22px}
 .brand span{color:var(--mint)}
 .sub{color:var(--muted);font-size:14px;margin-top:9px}
 .panel{background:linear-gradient(145deg,#142235,#0e1724);border:1px solid var(--line);border-radius:24px;padding:14px;box-shadow:0 24px 70px #0006}
-.camera{position:relative;overflow:hidden;border-radius:17px;background:#05090f;aspect-ratio:16/9}
-.camera video,.camera canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center center;transform:scaleX(-1);backface-visibility:hidden}
-.camera video{z-index:0}
-.camera canvas{z-index:1;display:block;pointer-events:none}
-/* Safari iOS: ne pas afficher les calques vidéo/canvas vides avant ouverture caméra */
-.camera:not(.camera-active) video,.camera:not(.camera-active) canvas{visibility:hidden}
-.camera-empty[hidden]{display:none!important}
+.camera{position:relative;overflow:hidden;border-radius:17px;background:radial-gradient(circle at center,#1b2b3c,#05090f 75%);aspect-ratio:4/3}
+.camera video,.camera canvas{position:absolute;width:100%;height:100%;inset:0;object-fit:cover;transform:scaleX(-1)}
+.camera canvas{pointer-events:none}
 .camera-empty{position:absolute;inset:0;display:grid;place-content:center;text-align:center;gap:8px;color:#aab8c9;padding:20px}
 .camera-empty strong{color:#f5f7fb;font-size:16px}
 .camera-empty .cam-icon{font-size:34px}
@@ -58,109 +54,18 @@ button:disabled{opacity:.48;cursor:not-allowed}
 @media(min-width:600px){.panel{padding:18px}.camera{aspect-ratio:16/9}.stat{padding:16px}.actions{grid-template-columns:1.2fr 1fr 1fr}}
 @media(max-width:390px){body{padding-left:9px;padding-right:9px}.panel{padding:10px}.pill{font-size:10px;padding:6px 8px}.stat{padding:10px 4px}.actions{gap:7px}button{font-size:12px;padding:12px 7px}}
 </style>
-
-<style id="premium-redesign">
-:root{--bg:#070b12;--panel:#101925;--line:#253448;--muted:#91a2b8;--mint:#a3ffcb;--mint2:#53e6a2;--blue:#8eb8ff;--text:#f4f8fc}
-*{box-sizing:border-box}
-html{scroll-behavior:smooth}
-body{position:relative;isolation:isolate;overflow-x:hidden;background:radial-gradient(ellipse at 12% 0%,#16372f 0,transparent 34%),radial-gradient(ellipse at 92% 9%,#1b2c4b 0,transparent 32%),#070b12;color:var(--text);padding:0 18px env(safe-area-inset-bottom)}
-body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.16;background-image:linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px);background-size:44px 44px;mask-image:linear-gradient(to bottom,black,transparent 80%)}
-.app{width:min(980px,100%);padding:32px 0 48px}
-header{position:relative;text-align:left;margin:0 0 25px;padding:4px 2px}
-.brand{font-size:clamp(34px,7vw,52px);letter-spacing:-2.7px;font-weight:1000}
-.brand span{color:var(--mint);text-shadow:0 0 32px #65e6b255}
-.sub{font-size:13px;color:#a6b6c8;margin-top:8px;letter-spacing:.03em}
-header:after{content:"TRAIN SMART • PLAY HARD";display:inline-flex;margin-top:16px;padding:7px 11px;border:1px solid #a3ffcb35;border-radius:99px;background:#a3ffcb0b;color:var(--mint);font-size:9px;font-weight:900;letter-spacing:1.6px}
-.panel{position:relative;overflow:hidden;padding:clamp(13px,2.4vw,24px);border:1px solid #ffffff16;border-radius:30px;background:linear-gradient(145deg,#142131f2,#0d1521f5 65%);box-shadow:0 28px 90px #0008, inset 0 1px #ffffff0d}
-.panel:before{content:"";position:absolute;inset:0 0 auto;height:1px;background:linear-gradient(90%,transparent,#a3ffcb77,transparent)}
-.tip{border:1px solid #ffffff12;background:linear-gradient(130deg,#172536,#101a27);border-radius:19px;padding:16px 17px}
-.tip h2{font-size:12px;letter-spacing:1.15px;text-transform:uppercase;color:#dce8f4;margin-bottom:9px}
-.tip p{font-size:12px;line-height:1.65;color:#a5b5c8}
-#exercise{appearance:none;width:100%;margin-top:5px;padding:15px 44px 15px 15px;border:1px solid #3a526a;border-radius:13px;background:linear-gradient(110deg,#0b1724,#142438);color:#f5fbff;font:750 14px system-ui;outline:none}
-#exercise:focus{border-color:var(--mint);box-shadow:0 0 0 3px #a3ffcb1c}
-.camera{aspect-ratio:16/9;border:1px solid #ffffff19;border-radius:22px;background:#05090f;box-shadow:inset 0 0 50px #0008}
-.camera:after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(135deg,#ffffff0b,transparent 28%,transparent 72%,#a3ffcb0a)}
-.camera-empty{color:#9eafc3;gap:11px}
-.camera-empty strong{font-size:18px;letter-spacing:-.3px}
-.camera-empty span{font-size:12px}
-.camera-empty .cam-icon{display:grid;place-items:center;width:64px;height:64px;margin:auto;border-radius:20px;background:#a3ffcb12;border:1px solid #a3ffcb35;color:var(--mint);font-size:34px;box-shadow:0 0 35px #65e6b21c}
-.overlay{inset:13px;z-index:2}
-.pill{background:#07111ddd;border:1px solid #ffffff25;border-radius:99px;padding:8px 12px;font-size:10px;letter-spacing:.4px;text-transform:uppercase;box-shadow:0 5px 18px #0004}
-.dot{width:7px;height:7px}
-.stats{gap:11px;margin:15px 0}
-.stat{position:relative;overflow:hidden;padding:17px 9px;border-radius:18px;border:1px solid #ffffff12;background:linear-gradient(145deg,#152436,#0a1420);box-shadow:inset 0 1px #ffffff09}
-.stat:after{content:"";position:absolute;left:15%;right:15%;bottom:0;height:2px;background:linear-gradient(90deg,transparent,var(--mint),transparent);opacity:.5}
-.stat strong{font-size:clamp(25px,6vw,38px);font-weight:900;letter-spacing:-1.8px}
-.stat small{font-size:9px;letter-spacing:1.5px;color:#91a6bb}
-.phase{color:var(--mint);font-size:clamp(17px,4vw,25px)!important;letter-spacing:-.5px!important}
-.actions{gap:10px;margin-top:3px}
-button{min-height:50px;border-radius:14px;padding:14px 15px;font:800 13px system-ui;letter-spacing:.1px;transition:transform .18s ease,filter .18s ease,box-shadow .18s ease}
-button:hover:not(:disabled){filter:brightness(1.08);transform:translateY(-1px)}
-button:active:not(:disabled){transform:scale(.985)}
-.primary{background:linear-gradient(135deg,#b5ffd5,#66e9a8);color:#06170e;box-shadow:0 8px 25px #65e6b22a}
-.secondary{background:linear-gradient(135deg,#314a65,#22364d);color:#f2f7fc;border:1px solid #ffffff17}
-.tertiary{background:#172536;color:#d4e0ec;border:1px solid #ffffff1b}
-.status{margin:15px 4px 3px;color:#c6d4e2;font-size:12px}
-.online{position:relative;margin-top:17px;padding:19px;border-radius:22px;border:1px solid #3b7666;background:radial-gradient(ellipse at 100% 0%,#1e594544,transparent 50%),linear-gradient(135deg,#122b2a,#101b26 70%);box-shadow:inset 0 1px #ffffff0c}
-.online h2{font-size:17px;letter-spacing:-.4px;margin:0 0 7px}
-.online p{font-size:12px;line-height:1.6;color:#a9c5bd;max-width:570px}
-.online-row{gap:9px}
-.online-row button{min-width:145px}
-.online-status{padding-top:10px;color:#c4e7d8;font-size:12px}
-.online-score{border-top:1px solid #ffffff16;padding-top:12px;margin-top:13px;color:#c5d8d1;font-size:11px}
-.online-score b{color:#fff;font-size:15px}
-.footer{max-width:680px;margin:18px auto 0;color:#778ba2;font-size:10px;line-height:1.7}
-@media(min-width:700px){
- .app{padding-top:42px}
- header{margin-bottom:28px}
- .panel{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(260px,.65fr);gap:14px;align-items:start}
- .panel>#exercise,.panel>.tip[style]{grid-column:1/-1}
- .camera{grid-column:1;grid-row:2 / span 3;aspect-ratio:16/9;min-height:0}
- .stats{grid-column:2;grid-row:2;margin:0;grid-template-columns:1fr}
- .stat{padding:18px 12px}
- .actions{grid-column:2;grid-row:3;grid-template-columns:1fr}
- .online{grid-column:1/-1}
- .status{grid-column:1/-1}
- .panel>.tip:not([style]){grid-column:1/-1}
-}
-@media(max-width:520px){
- body{padding-left:10px;padding-right:10px}
- .app{padding-top:20px}
- header{margin-bottom:18px}
- .panel{border-radius:23px}
- .camera{aspect-ratio:16/9}
- .stats{gap:7px}
- .stat{padding:13px 5px;border-radius:15px}
- .stat small{font-size:8px;letter-spacing:1px}
- .actions{gap:7px}
- button{padding:12px 8px;font-size:11px}
- .online{padding:15px}
- .online-row{display:grid;grid-template-columns:1fr 1fr}
- .online-row button{min-width:0}
- .online-row #googleLogin{grid-column:1/-1}
- .online-score{flex-wrap:wrap}
-}
-@media(prefers-reduced-motion:no-preference){
- .panel{animation:rise .65s cubic-bezier(.2,.8,.2,1) both}
- @keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
- .primary{animation:softglow 3.2s ease-in-out infinite alternate}
- @keyframes softglow{from{box-shadow:0 7px 20px #65e6b21c}to{box-shadow:0 8px 30px #65e6b244}}
-}
-</style>
-
 </head>
 <body>
 <main class="app">
 <header><div class="brand">PUSH <span>ARENA</span></div><div class="sub">Ton entraînement. Ta progression.</div></header>
 <section class="panel">
-<div class="tip" style="margin:0 0 12px"><h2>Choisir un exercice</h2><select id="exercise" style="width:100%;margin-top:8px;padding:13px;border-radius:12px;border:1px solid #30445a;background:#091321;color:#f5f7fb;font:700 14px inherit"><option value="pushup">Pompes</option><option value="squat">Squats</option><option value="plank">Gainage</option><option value="mountain">Mountain climbers</option></select></div>
 <div class="camera">
 <video id="video" playsinline muted></video><canvas id="canvas"></canvas>
 <div class="camera-empty" id="empty"><div class="cam-icon">◎</div><strong>Prêt à commencer ?</strong><span>Active la caméra pour afficher ton squelette.</span></div>
-<div class="overlay"><span class="pill"><i class="dot" id="dot"></i><span id="camState">Caméra inactive</span></span><span class="pill" id="viewLabel">VUE DE FACE</span></div>
+<div class="overlay"><span class="pill"><i class="dot" id="dot"></i><span id="camState">Caméra inactive</span></span><span class="pill">VUE DE FACE</span></div>
 </div>
 <div class="stats">
-<div class="stat"><strong id="count">0</strong><small id="countLabel">POMPES</small></div>
+<div class="stat"><strong id="count">0</strong><small>POMPES</small></div>
 <div class="stat"><strong class="phase" id="phase">—</strong><small>POSITION</small></div>
 <div class="stat"><strong id="timer">00:00</strong><small>TEMPS</small></div>
 </div>
@@ -180,8 +85,8 @@ button:active:not(:disabled){transform:scale(.985)}
 <div class="online-status" id="onlineStatus" aria-live="polite">Active d’abord la caméra pour compter tes pompes en match.</div>
 <div class="online-score"><span>Toi : <b id="myScore">0</b></span><span>Adversaire : <b id="opScore">—</b></span><span id="onlineClock">--:--</span></div>
 </div>
-<p class="status" id="status" aria-live="polite">Place ton téléphone de façon à voir ton corps en entier.</p>
-<div class="tip"><h2 id="tipTitle">Conseils de placement</h2><p id="tipText">Pose le téléphone sur un support stable et garde ton corps visible dans le cadre. Fais tes mouvements à ton rythme et arrête si tu ressens une douleur.</p></div>
+<p class="status" id="status" aria-live="polite">Place ton téléphone de face, à hauteur du torse.</p>
+<div class="tip"><h2>Conseils de placement</h2><p>Pose le téléphone sur un support stable, cadre le haut du corps et garde les deux bras visibles. Fais tes mouvements à ton rythme et arrête si tu ressens une douleur.</p></div>
 </section>
 <p class="footer">Détection automatique expérimentale. La vue de face estime l’angle des bras, mais ne mesure pas précisément la profondeur ni l’alignement complet du corps. Le flux vidéo est traité dans ton navigateur et n’est pas envoyé à un serveur par cette page.</p>
 </main>
@@ -193,7 +98,6 @@ const $=s=>document.querySelector(s);
 const video=$("#video"),canvas=$("#canvas"),ctx=canvas.getContext("2d");
 const countEl=$("#count"),phaseEl=$("#phase"),timerEl=$("#timer"),statusEl=$("#status"),camState=$("#camState"),dot=$("#dot"),startBtn=$("#start"),pauseBtn=$("#pause"),empty=$("#empty");
 let landmarker=null,stream=null,reps=0,down=false,running=false,paused=false,startAt=0,elapsedBefore=0,raf=0,lastVideo=-1,smoothedAngle=null,stableDown=0,stableUp=0;
-let exercise="pushup",leftMountain=false,rightMountain=false,plankSeconds=0,plankLastTick=0;
 let onlineMatch=null,onlineChannel=null,queueTimer=null,onlineUser=null,onlineStartedAt=0,onlineEndsAt=0,scoreSending=false;
 const onlineJoin=$("#onlineJoin"),onlineLeave=$("#onlineLeave"),onlineStatus=$("#onlineStatus"),myScore=$("#myScore"),opScore=$("#opScore"),onlineClock=$("#onlineClock");
 const googleLogin=$("#googleLogin");
@@ -275,79 +179,20 @@ googleLogin.addEventListener("click",async()=>{
 onlineJoin.addEventListener("click",joinOnline);
 onlineLeave.addEventListener("click",async()=>{try{if(onlineUser)await supabase.rpc("push_leave_queue")}catch{}clearOnline();onlineMessage("Recherche annulée.")});
 
-
-const exerciseSelect=$("#exercise");
-const exerciseInfo={
- pushup:{label:"POMPES",view:"VUE DE FACE",title:"Placement pour les pompes",tip:"Cadre le haut du corps et garde les deux bras visibles. La détection utilise l’angle des coudes."},
- squat:{label:"SQUATS",view:"CORPS ENTIER",title:"Placement pour les squats",tip:"Éloigne un peu le téléphone pour voir les hanches, les genoux et les chevilles. La caméra doit rester stable."},
- plank:{label:"SECONDES",view:"CORPS ENTIER",title:"Placement pour le gainage",tip:"Place-toi de profil si possible et garde épaules, hanches et chevilles visibles. Le compteur mesure le temps où la position semble alignée."},
- mountain:{label:"RÉPÉTITIONS",view:"CORPS ENTIER",title:"Placement pour les mountain climbers",tip:"Garde le bassin, les genoux et les chevilles dans le cadre. Chaque montée de genou détectée compte une répétition."}
-};
-function chooseExercise(value){
- exercise=value;const info=exerciseInfo[value];
- $("#countLabel").textContent=info.label;$("#viewLabel").textContent=info.view;
- $("#tipTitle").textContent=info.title;$("#tipText").textContent=info.tip;
- reps=0;down=false;stableDown=0;stableUp=0;smoothedAngle=null;
- leftMountain=false;rightMountain=false;plankSeconds=0;plankLastTick=0;
- countEl.textContent="0";phaseEl.textContent="—";
- statusEl.textContent="Exercice sélectionné : "+info.label.toLowerCase()+".";
-}
-exerciseSelect.addEventListener("change",()=>chooseExercise(exerciseSelect.value));
-
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 function angle(a,b,c){const ab=[a.x-b.x,a.y-b.y],cb=[c.x-b.x,c.y-b.y],dot=ab[0]*cb[0]+ab[1]*cb[1],m=Math.hypot(...ab)*Math.hypot(...cb);if(!m)return 180;return Math.acos(clamp(dot/m,-1,1))*180/Math.PI}
 function formatTime(s){return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")}
 function elapsed(){return elapsedBefore+(running&&!paused?(Date.now()-startAt)/1000:0)}
 function updateTimer(){timerEl.textContent=formatTime(Math.floor(elapsed()))}
-function stopCamera(){document.querySelector(".camera")?.classList.remove("camera-active");running=false;paused=false;if(raf)cancelAnimationFrame(raf);if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}video.srcObject=null;ctx.clearRect(0,0,canvas.width,canvas.height);empty.hidden=false;camState.textContent="Caméra inactive";dot.classList.remove("live");startBtn.disabled=false;startBtn.textContent="Activer la caméra";pauseBtn.disabled=true;pauseBtn.textContent="Pause"}
+function stopCamera(){running=false;paused=false;if(raf)cancelAnimationFrame(raf);if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}video.srcObject=null;ctx.clearRect(0,0,canvas.width,canvas.height);empty.hidden=false;camState.textContent="Caméra inactive";dot.classList.remove("live");startBtn.disabled=false;startBtn.textContent="Activer la caméra";pauseBtn.disabled=true;pauseBtn.textContent="Pause"}
 function drawPose(points){const draw=new DrawingUtils(ctx);draw.drawConnectors(points,PoseLandmarker.POSE_CONNECTIONS,{color:"#65e6b2",lineWidth:4});draw.drawLandmarks(points,{color:"#fff",lineWidth:1,radius:4})}
 function processPose(points){
- const visible=ids=>ids.every(i=>(points[i].visibility??0)>.45);
- const resetPhase=()=>{down=false;stableDown=0;stableUp=0;smoothedAngle=null};
- if(exercise==="pushup"){
-  const ids=[11,12,13,14,15,16];if(!visible(ids)){phaseEl.textContent="—";return}
-  const legIds=[23,24,25,26,27,28];
-  if(visible(legIds)){
-   const leftKnee=angle(points[23],points[25],points[27]);
-   const rightKnee=angle(points[24],points[26],points[28]);
-   if(leftKnee<125||rightKnee<125){resetPhase();phaseEl.textContent="GENOUX";return}
-  }
-  const a=(angle(points[11],points[13],points[15])+angle(points[12],points[14],points[16]))/2;
-  smoothedAngle=smoothedAngle===null?a:smoothedAngle*.7+a*.3;
-  if(smoothedAngle<100){stableDown++;stableUp=0;if(stableDown>=2){down=true;phaseEl.textContent="BAS"}}
-  else if(smoothedAngle>155){stableUp++;stableDown=0;if(stableUp>=2){if(down){reps++;countEl.textContent=reps;sendOnlineRep()}down=false;phaseEl.textContent="HAUT"}}
-  else{stableDown=0;stableUp=0;phaseEl.textContent=down?"BAS":"EN COURS"}
-  return;
- }
- if(exercise==="squat"){
-  if(!visible([23,24,25,26,27,28])){phaseEl.textContent="CORPS ENTIER";return}
-  const knee=(angle(points[23],points[25],points[27])+angle(points[24],points[26],points[28]))/2;
-  smoothedAngle=smoothedAngle===null?knee:smoothedAngle*.7+knee*.3;
-  if(smoothedAngle<105){stableDown++;stableUp=0;if(stableDown>=2){down=true;phaseEl.textContent="BAS"}}
-  else if(smoothedAngle>155){stableUp++;stableDown=0;if(stableUp>=2){if(down){reps++;countEl.textContent=reps;sendOnlineRep()}down=false;phaseEl.textContent="DEBOUT"}}
-  else{stableDown=0;stableUp=0;phaseEl.textContent=down?"BAS":"EN COURS"}
-  return;
- }
- if(exercise==="plank"){
-  if(!visible([11,23,25,27,12,24,26,28])){plankLastTick=0;phaseEl.textContent="CORPS ENTIER";return}
-  const left=angle(points[11],points[23],points[27]),right=angle(points[12],points[24],points[28]);
-  const aligned=(left+right)/2>150;
-  if(aligned){
-   const now=Date.now();
-   if(plankLastTick&&now-plankLastTick<1500){plankSeconds+=(now-plankLastTick)/1000;reps=Math.floor(plankSeconds);countEl.textContent=reps}
-   plankLastTick=now;phaseEl.textContent="TENU";
-  }else{plankLastTick=0;phaseEl.textContent="AJUSTE"}
-  return;
- }
- if(exercise==="mountain"){
-  if(!visible([23,24,25,26,27,28])){phaseEl.textContent="CORPS ENTIER";return}
-  const left=angle(points[23],points[25],points[27]),right=angle(points[24],points[26],points[28]);
-  const l=left<115,r=right<115;
-  if(l&&!leftMountain){reps++;countEl.textContent=reps;sendOnlineRep()}
-  if(r&&!rightMountain){reps++;countEl.textContent=reps;sendOnlineRep()}
-  leftMountain=l;rightMountain=r;
-  phaseEl.textContent=l||r?"GENOU EN HAUT":"ALTERNER";
- }
+const ids=[11,12,13,14,15,16];if(!ids.every(i=>(points[i].visibility??0)>.55)){phaseEl.textContent="—";return}
+const a=(angle(points[11],points[13],points[15])+angle(points[12],points[14],points[16]))/2;
+smoothedAngle=smoothedAngle===null?a:smoothedAngle*.7+a*.3;
+if(smoothedAngle<100){stableDown++;stableUp=0;if(stableDown>=2){down=true;phaseEl.textContent="BAS"}}
+else if(smoothedAngle>155){stableUp++;stableDown=0;if(stableUp>=2){if(down){reps++;countEl.textContent=reps;sendOnlineRep()}down=false;phaseEl.textContent="HAUT"}}
+else{stableDown=0;stableUp=0;phaseEl.textContent=down?"BAS":"EN COURS"}
 }
 function tick(){
 if(!running||paused)return;
@@ -356,7 +201,7 @@ if(onlineMatch&&onlineMatch.status==="active"){
  if(left===0)updateOnlineMatch(onlineMatch);
 }
 if(video.currentTime!==lastVideo&&video.readyState>=2){
-lastVideo=video.currentTime;if(canvas.width!==video.videoWidth||canvas.height!==video.videoHeight){canvas.width=video.videoWidth;canvas.height=video.videoHeight}ctx.clearRect(0,0,canvas.width,canvas.height);
+lastVideo=video.currentTime;canvas.width=video.videoWidth;canvas.height=video.videoHeight;ctx.clearRect(0,0,canvas.width,canvas.height);
 try{const result=landmarker.detectForVideo(video,performance.now());if(result.landmarks?.length){drawPose(result.landmarks[0]);processPose(result.landmarks[0])}else phaseEl.textContent="—"}catch(e){statusEl.textContent="La détection a rencontré un problème. Essaie de relancer la caméra."}
 }
 updateTimer();raf=requestAnimationFrame(tick)
@@ -367,7 +212,7 @@ startBtn.disabled=true;statusEl.textContent="Préparation de la détection…";
 if(!navigator.mediaDevices?.getUserMedia)throw new Error("Caméra indisponible. Ouvre le site en HTTPS dans Safari.");
 if(!landmarker){const vision=await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");landmarker=await PoseLandmarker.createFromOptions(vision,{baseOptions:{modelAssetPath:"https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task",delegate:"GPU"},runningMode:"VIDEO",numPoses:1,minPoseDetectionConfidence:.55,minPosePresenceConfidence:.55,minTrackingConfidence:.55})}
 stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"user"},width:{ideal:1280},height:{ideal:720}},audio:false});
-video.srcObject=stream;await video.play();document.querySelector(".camera")?.classList.add("camera-active");empty.hidden=true;running=true;paused=false;startAt=Date.now();lastVideo=-1;camState.textContent="Caméra active";dot.classList.add("live");statusEl.textContent="Détection active. Commence quand tu es prêt.";startBtn.textContent="Caméra active";pauseBtn.disabled=false;pauseBtn.textContent="Pause";tick()
+video.srcObject=stream;await video.play();empty.hidden=true;running=true;paused=false;startAt=Date.now();lastVideo=-1;camState.textContent="Caméra active";dot.classList.add("live");statusEl.textContent="Détection active. Commence quand tu es prêt.";startBtn.textContent="Caméra active";pauseBtn.disabled=false;pauseBtn.textContent="Pause";tick()
 }catch(e){if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;startBtn.disabled=false;startBtn.textContent="Réessayer";statusEl.textContent="Caméra impossible à démarrer : "+(e.message||"vérifie l’autorisation Safari.")}
 }
 startBtn.addEventListener("click",()=>{if(!running)startCamera()});
