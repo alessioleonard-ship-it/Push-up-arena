@@ -21,6 +21,8 @@ header{text-align:center;margin:10px 0 22px}
 .camera video,.camera canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center center;transform:scaleX(-1);backface-visibility:hidden}
 .camera video{z-index:0}
 .camera canvas{z-index:1;display:block;pointer-events:none}
+/* Safari iOS: ne pas afficher les calques vidéo/canvas vides avant ouverture caméra */
+.camera:not(.camera-active) video,.camera:not(.camera-active) canvas{visibility:hidden}
 .camera-empty[hidden]{display:none!important}
 .camera-empty{position:absolute;inset:0;display:grid;place-content:center;text-align:center;gap:8px;color:#aab8c9;padding:20px}
 .camera-empty strong{color:#f5f7fb;font-size:16px}
@@ -297,7 +299,7 @@ function angle(a,b,c){const ab=[a.x-b.x,a.y-b.y],cb=[c.x-b.x,c.y-b.y],dot=ab[0]*
 function formatTime(s){return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")}
 function elapsed(){return elapsedBefore+(running&&!paused?(Date.now()-startAt)/1000:0)}
 function updateTimer(){timerEl.textContent=formatTime(Math.floor(elapsed()))}
-function stopCamera(){running=false;paused=false;if(raf)cancelAnimationFrame(raf);if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}video.srcObject=null;ctx.clearRect(0,0,canvas.width,canvas.height);empty.hidden=false;camState.textContent="Caméra inactive";dot.classList.remove("live");startBtn.disabled=false;startBtn.textContent="Activer la caméra";pauseBtn.disabled=true;pauseBtn.textContent="Pause"}
+function stopCamera(){document.querySelector(".camera")?.classList.remove("camera-active");running=false;paused=false;if(raf)cancelAnimationFrame(raf);if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}video.srcObject=null;ctx.clearRect(0,0,canvas.width,canvas.height);empty.hidden=false;camState.textContent="Caméra inactive";dot.classList.remove("live");startBtn.disabled=false;startBtn.textContent="Activer la caméra";pauseBtn.disabled=true;pauseBtn.textContent="Pause"}
 function drawPose(points){const draw=new DrawingUtils(ctx);draw.drawConnectors(points,PoseLandmarker.POSE_CONNECTIONS,{color:"#65e6b2",lineWidth:4});draw.drawLandmarks(points,{color:"#fff",lineWidth:1,radius:4})}
 function processPose(points){
  const visible=ids=>ids.every(i=>(points[i].visibility??0)>.45);
@@ -365,7 +367,7 @@ startBtn.disabled=true;statusEl.textContent="Préparation de la détection…";
 if(!navigator.mediaDevices?.getUserMedia)throw new Error("Caméra indisponible. Ouvre le site en HTTPS dans Safari.");
 if(!landmarker){const vision=await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");landmarker=await PoseLandmarker.createFromOptions(vision,{baseOptions:{modelAssetPath:"https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task",delegate:"GPU"},runningMode:"VIDEO",numPoses:1,minPoseDetectionConfidence:.55,minPosePresenceConfidence:.55,minTrackingConfidence:.55})}
 stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"user"},width:{ideal:1280},height:{ideal:720}},audio:false});
-video.srcObject=stream;await video.play();empty.hidden=true;running=true;paused=false;startAt=Date.now();lastVideo=-1;camState.textContent="Caméra active";dot.classList.add("live");statusEl.textContent="Détection active. Commence quand tu es prêt.";startBtn.textContent="Caméra active";pauseBtn.disabled=false;pauseBtn.textContent="Pause";tick()
+video.srcObject=stream;await video.play();document.querySelector(".camera")?.classList.add("camera-active");empty.hidden=true;running=true;paused=false;startAt=Date.now();lastVideo=-1;camState.textContent="Caméra active";dot.classList.add("live");statusEl.textContent="Détection active. Commence quand tu es prêt.";startBtn.textContent="Caméra active";pauseBtn.disabled=false;pauseBtn.textContent="Pause";tick()
 }catch(e){if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;startBtn.disabled=false;startBtn.textContent="Réessayer";statusEl.textContent="Caméra impossible à démarrer : "+(e.message||"vérifie l’autorisation Safari.")}
 }
 startBtn.addEventListener("click",()=>{if(!running)startCamera()});
